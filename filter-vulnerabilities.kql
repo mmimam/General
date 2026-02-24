@@ -1,0 +1,20 @@
+DeviceTvmSoftwareVulnerabilities
+| where RecommendedSecurityUpdate has_any (
+    "february 2026", "january 2026", "december 2025", "november 2025", "october 2025")
+| where DeviceName startswith 'taes'
+    or DeviceName startswith 'mke-'
+    or DeviceName startswith 'eta-'
+    or DeviceName startswith 'tag-taes'
+| where OSPlatform contains 'Windows'
+| where OSPlatform !contains 'server'
+| join kind=leftouter DeviceInfo on DeviceId
+| summarize
+    LastSeen = max(Timestamp),
+    Updates = strcat_array(make_set(RecommendedSecurityUpdate, 20), ", "),
+    DeviceName = any(DeviceName),
+    OSPlatform = any(OSPlatform),
+    SensorHealthState = any(SensorHealthState),
+    OnboardingStatus = any(OnboardingStatus)
+    by DeviceId
+| project DeviceId, DeviceName, Updates, OSPlatform, LastSeen, SensorHealthState, OnboardingStatus
+| order by DeviceName desc
